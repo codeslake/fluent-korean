@@ -46,4 +46,16 @@ check "peer message after an English reply: drift line" "$T/seen_en.jsonl" UserP
 check "no reply_lang: reminder as before" "$T/seen.jsonl" UserPromptSubmit "" "Another Claude session sent a message: status?" "" "간결하게 답합니다."
 check "tool batch: reminder and line as before" "$T/seen.jsonl" PostToolBatch 한국어 "" "" "한국어였으므로"
 check "English final reply: block" "$T/seen.jsonl" Stop 한국어 "" "$EN" '"decision":"block"'
+MAIL="Ido에게 보낼 메일 초안입니다.
+
+---
+Hi Ido, thanks for the quick turnaround on the ablation table. I reran the two missing rows with the fixed seed and attached the numbers; the gap holds at about two points. Could you check whether the caption still matches before Friday?
+---
+
+제목은 그대로 두었습니다."
+check "English body between --- lines, Korean framing: no block" "$T/seen.jsonl" Stop 한국어 "" "$MAIL" -
+check "English between --- lines and English outside: block" "$T/seen.jsonl" Stop 한국어 "" "$EN
+---
+Hi Ido, the numbers are attached.
+---" '"decision":"block"'
 exit $fail
