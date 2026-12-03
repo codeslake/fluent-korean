@@ -55,6 +55,7 @@ DRAFT="동료에게 보낼 초안입니다.
 
 Hi Alex, thanks for the quick review. I reran the two missing rows and attached the numbers; the gap holds at about two points. Could you check the caption before Friday?"
 check "English draft with one Korean line: no block" "$T/seen.jsonl" Stop 한국어 "" "$DRAFT" -
+check "English reply with one Korean word: block" "$T/seen.jsonl" Stop 한국어 "" "I fixed the figure in the 보드 page and redeployed it to all three hosts; the black text is gone now." '"decision":"block"'
 check "English reply quoting a Korean phrase: block" "$T/seen.jsonl" Stop 한국어 "" "I took \"설치해\" to mean install everything except one folder, and installed the rest in the new folder." '"decision":"block"'
 check "English final reply: block" "$T/seen.jsonl" Stop 한국어 "" "$EN" '"decision":"block"'
 MAIL="동료에게 보낼 메일 초안입니다.
