@@ -72,8 +72,8 @@ if [ "$lang" = 한국어 ] && [ -z "$sdk" ]; then
 import json, os, re, sys
 def lang(t):
     # code, links, paths, data: URIs and long base64 runs carry no language; nor does quoted text
-    # or text set between two --- lines, such as a draft written for someone else
-    t = re.sub(r'```.*?```|^[ \t]*---+[ \t]*$.*?^[ \t]*---+[ \t]*$|^[ \t]*>.*$|`[^`]*`|https?://\S+|data:[^\s)]+|[A-Za-z0-9+/=]{40,}|(?:~|/)[\w./-]+', ' ', t, flags=re.S | re.M)
+    # (a > line, a "phrase") or text set between two --- lines, such as a draft written for someone else
+    t = re.sub(r'```.*?```|^[ \t]*---+[ \t]*$.*?^[ \t]*---+[ \t]*$|^[ \t]*>.*$|"[^"\n]*"|“[^”\n]*”|`[^`]*`|https?://\S+|data:[^\s)]+|[A-Za-z0-9+/=]{40,}|(?:~|/)[\w./-]+', ' ', t, flags=re.S | re.M)
     h, a = len(re.findall('[가-힣]', t)), len(re.findall('[A-Za-z]', t))
     return ('ko' if h else ('other' if a else None)), t, h, a
 def text(c):
@@ -99,7 +99,7 @@ for start in (max(0, size - 1000000), 0):
             ts = [b.get('text', '') for b in (m or []) if isinstance(b, dict) and b.get('type') == 'text' and b.get('text', '').strip()]
             if ts:
                 g, s, h, a = lang(ts[-1])
-                drift = re.sub(r'[\x00-\x1f"\\|]', ' ', ' '.join(s.split()))[:60] if h < a * 0.2 and a >= 20 else ''
+                drift = re.sub(r'[\x00-\x1f"\\|]', ' ', ' '.join(s.split()))[:60] if h == 0 and a >= 20 else ''
         if not rec and r.get('type') == 'user' and (r.get('origin') or {}).get('kind') == 'human':
             s = text(m)
             # a side agent's note forwarded by the user: only the words typed after the quoted lines
@@ -119,7 +119,7 @@ try:
     if pl.get('hook_event_name') == 'Stop' and not (pl.get('stop_hook_active') and fb and '최종 답변이 영어' in fb):
         t = '\n'.join(x for x in str(pl.get('last_assistant_message') or '').splitlines() if not x.lstrip().startswith('>'))
         g, s, h, a = lang(t)
-        if a >= 40 and h * 5 < a: final = 'en'
+        if a >= 40 and h == 0: final = 'en'  # one Korean sentence marks English the user asked for
 except AttributeError: pass
 def sched(txt):  # the text of a scheduled task (CronCreate, or a task carried into the session), as in explainer's reader-screen.sh
     k = json.dumps(txt, ensure_ascii=False)[1:-1].encode()
@@ -169,7 +169,7 @@ PY
 fi
 
 if [ "$event" = Stop ]; then
-  case $rec in none|''|ko) [ "$final" = en ] && printf '{"decision":"block","reason":"%s"}\n' "방금 사용자에게 쓴 최종 답변이 영어입니다. ${base#*. } 사용자가 영어 답변을 직접 요청한 경우가 아니라면, 같은 내용을 한국어로 다시 써서 답합니다. 코드, 명령, 식별자, 인용문은 원래 형태로 둡니다." ;; esac
+  case $rec in none|''|ko) [ "$final" = en ] && printf '{"decision":"block","reason":"%s"}\n' "방금 사용자에게 쓴 최종 답변이 영어입니다. ${base#*. } 사용자가 요청한 영어 글이나 다른 사람에게 보낼 글이면 그대로 두고, 그것이 무엇인지 밝히는 한국어 한 줄만 붙입니다. 그렇지 않으면 같은 내용을 한국어로 다시 써서 답합니다. 코드, 명령, 식별자, 인용문은 원래 형태로 둡니다." ;; esac
   exit 0
 fi
 

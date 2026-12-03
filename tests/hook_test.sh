@@ -51,6 +51,11 @@ check "no reply_lang: reminder as before" "$T/seen.jsonl" UserPromptSubmit "" "A
 check "tool batch: reminder and line as before" "$T/seen.jsonl" PostToolBatch 한국어 "" "" "한국어였으므로"
 check "Korean reply quoting an English draft: no drift line" "$T/seen_quote.jsonl" UserPromptSubmit 한국어 "다음은?" "" "!직전에 사용자에게 쓴 글이 영어였습니다"
 check "tool batch after the slip was already named: no second drift line" "$T/told_en.jsonl" PostToolBatch 한국어 "" "" "!직전에 사용자에게 쓴 글이 영어였습니다"
+DRAFT="Deen에게 보낼 초안입니다.
+
+Hi Alex, thanks for the quick review. I reran the two missing rows and attached the numbers; the gap holds at about two points. Could you check the caption before Friday?"
+check "English draft with one Korean line: no block" "$T/seen.jsonl" Stop 한국어 "" "$DRAFT" -
+check "English reply quoting a Korean phrase: block" "$T/seen.jsonl" Stop 한국어 "" "I took \"설치해\" to mean install everything except one folder, and installed the rest in the new folder." '"decision":"block"'
 check "English final reply: block" "$T/seen.jsonl" Stop 한국어 "" "$EN" '"decision":"block"'
 MAIL="동료에게 보낼 메일 초안입니다.
 
