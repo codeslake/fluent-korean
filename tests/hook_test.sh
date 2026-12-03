@@ -21,6 +21,8 @@ w('seen_line', [S, U, KO, L(KOLINE)])
 w('seen_en', [S, U, EN, L(BOTH)])
 QK = {"type": "assistant", "message": {"content": [{"type": "text", "text": "맞습니다. 고친 메시지를 클립보드에 넣었습니다.\n\n> Hi Alex, sharing this in case your team uses the same tool: from next week, the beta needs a verified account.\n>\n> I tried it, and verification does go through with a personal account. How is your team planning to handle this?"}]}}
 w('seen_quote', [S, U, QK, L(BOTH)])
+DL = L("간결하게 답합니다. 사용자에게 쓰는 글(CLI 답변)의 언어: 한국어. 직전에 사용자에게 쓴 글이 영어였습니다(「I fixed the black-text problem…」). 사용자가 직접 입력한 마지막 메시지가 한국어였으므로, 이번 응답과 중간 보고는 한국어로 씁니다.")
+w('told_en', [S, U, EN, DL])
 w('compacted', [S, U, KO, L(BOTH), {"type": "system", "subtype": "compact_boundary", "content": "Conversation compacted"}])
 PY
 EN="I fixed the black-text problem in the board's method figure and redeployed it to all hosts."
@@ -48,6 +50,7 @@ check "peer message after an English reply: drift line" "$T/seen_en.jsonl" UserP
 check "no reply_lang: reminder as before" "$T/seen.jsonl" UserPromptSubmit "" "Another Claude session sent a message: status?" "" "간결하게 답합니다."
 check "tool batch: reminder and line as before" "$T/seen.jsonl" PostToolBatch 한국어 "" "" "한국어였으므로"
 check "Korean reply quoting an English draft: no drift line" "$T/seen_quote.jsonl" UserPromptSubmit 한국어 "다음은?" "" "!직전에 사용자에게 쓴 글이 영어였습니다"
+check "tool batch after the slip was already named: no second drift line" "$T/told_en.jsonl" PostToolBatch 한국어 "" "" "!직전에 사용자에게 쓴 글이 영어였습니다"
 check "English final reply: block" "$T/seen.jsonl" Stop 한국어 "" "$EN" '"decision":"block"'
 MAIL="동료에게 보낼 메일 초안입니다.
 
