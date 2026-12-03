@@ -19,6 +19,8 @@ CRON = {"type": "session_cron_carry", "tasks": [], "otherArmed": [{"id": "c1", "
 w('seen', [S, CRON, U, KO, L(BOTH)])
 w('seen_line', [S, U, KO, L(KOLINE)])
 w('seen_en', [S, U, EN, L(BOTH)])
+QK = {"type": "assistant", "message": {"content": [{"type": "text", "text": "맞습니다. 고친 메시지를 클립보드에 넣었습니다.\n\n> Hi Deen, sharing this in case MV is also working with Ray-Ban: from Dec 9, Developer Mode needs a verified developer account.\n>\n> I tried it, and verification does go through with a personal account. How is MV planning to handle this?"}]}}
+w('seen_quote', [S, U, QK, L(BOTH)])
 w('compacted', [S, U, KO, L(BOTH), {"type": "system", "subtype": "compact_boundary", "content": "Conversation compacted"}])
 PY
 EN="I fixed the black-text problem in the board's method figure and redeployed it to all hosts."
@@ -32,7 +34,7 @@ check() { # label transcript event reply-lang prompt last-message expected-subst
 $P
 EOT
 )
-  if [ "$7" = - ]; then [ -z "$out" ]; else printf '%s' "$out" | python3 -c 'import json,sys;json.load(sys.stdin)' 2>/dev/null && case $out in *"$7"*) true ;; *) false ;; esac; fi
+  if [ "$7" = - ]; then [ -z "$out" ]; elif [ "${7#!}" != "$7" ]; then [ -n "$out" ] && case $out in *"${7#!}"*) false ;; *) true ;; esac; else printf '%s' "$out" | python3 -c 'import json,sys;json.load(sys.stdin)' 2>/dev/null && case $out in *"$7"*) true ;; *) false ;; esac; fi
   if [ $? -eq 0 ]; then echo "ok   $1"; else echo "FAIL $1: ${out:-<none>}"; fail=1; fi
 }
 check "owner-typed prompt: reminder and line" "$T/seen.jsonl" UserPromptSubmit 한국어 "그림 다시 봐줘" "" "필요한 내용만 전달합니다. 사용자에게 쓰는 글(CLI 답변)의 언어: 한국어. 사용자가"
@@ -45,6 +47,7 @@ check "peer message after a compaction: reminder and line" "$T/compacted.jsonl" 
 check "peer message after an English reply: drift line" "$T/seen_en.jsonl" UserPromptSubmit 한국어 "Another Claude session sent a message: status?" "" "직전에 사용자에게 쓴 글이 영어였습니다"
 check "no reply_lang: reminder as before" "$T/seen.jsonl" UserPromptSubmit "" "Another Claude session sent a message: status?" "" "간결하게 답합니다."
 check "tool batch: reminder and line as before" "$T/seen.jsonl" PostToolBatch 한국어 "" "" "한국어였으므로"
+check "Korean reply quoting an English draft: no drift line" "$T/seen_quote.jsonl" UserPromptSubmit 한국어 "다음은?" "" "!직전에 사용자에게 쓴 글이 영어였습니다"
 check "English final reply: block" "$T/seen.jsonl" Stop 한국어 "" "$EN" '"decision":"block"'
 MAIL="Ido에게 보낼 메일 초안입니다.
 
