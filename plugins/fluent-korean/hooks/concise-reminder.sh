@@ -93,6 +93,8 @@ for start in (max(0, size - 1000000), 0):
         if not isinstance(r, dict) or r.get('isSidechain'): continue
         m = (r.get('message') or {}).get('content')
         if fb is None and not rec and r.get('type') == 'user' and text(m).startswith('Stop hook feedback:'): fb = text(m)
+        # a slip is named once: a drift line given after the reply means the model has it already
+        if drift is None and r.get('type') == 'attachment' and '직전에 사용자에게 쓴 글이 영어였습니다' in str((r.get('attachment') or {}).get('content') or ''): drift = ''
         if drift is None and r.get('type') == 'assistant':
             ts = [b.get('text', '') for b in (m or []) if isinstance(b, dict) and b.get('type') == 'text' and b.get('text', '').strip()]
             if ts:
