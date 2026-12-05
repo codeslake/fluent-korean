@@ -76,6 +76,8 @@ def lang(t):
     t = re.sub(r'```.*?```|^[ \t]*---+[ \t]*$.*?^[ \t]*---+[ \t]*$|^[ \t]*>.*$|"[^"\n]*"|“[^”\n]*”|`[^`]*`|https?://\S+|data:[^\s)]+|[A-Za-z0-9+/=]{40,}|(?:~|/)[\w./-]+', ' ', t, flags=re.S | re.M)
     h, a = len(re.findall('[가-힣]', t)), len(re.findall('[A-Za-z]', t))
     return ('ko' if h else ('other' if a else None)), t, h, a
+def koline(s):  # a line holding a Korean sentence, not one Korean word in English prose
+    return any(len(re.findall('[가-힣]', x)) >= 8 for x in s.splitlines())
 def text(c):
     return c if isinstance(c, str) else ''.join(b.get('text', '') for b in (c or []) if isinstance(b, dict) and b.get('type') == 'text')
 p = sys.argv[1]; rec = drift = fb = None
@@ -99,7 +101,7 @@ for start in (max(0, size - 1000000), 0):
             ts = [b.get('text', '') for b in (m or []) if isinstance(b, dict) and b.get('type') == 'text' and b.get('text', '').strip()]
             if ts:
                 g, s, h, a = lang(ts[-1])
-                drift = re.sub(r'[\x00-\x1f"\\|]', ' ', ' '.join(s.split()))[:60] if h == 0 and a >= 20 else ''
+                drift = re.sub(r'[\x00-\x1f"\\|]', ' ', ' '.join(s.split()))[:60] if not (koline(s) or h >= a * 0.2) and a >= 20 else ''
         if not rec and r.get('type') == 'user' and (r.get('origin') or {}).get('kind') == 'human':
             s = text(m)
             # a side agent's note forwarded by the user: only the words typed after the quoted lines
@@ -119,7 +121,7 @@ try:
     if pl.get('hook_event_name') == 'Stop' and not (pl.get('stop_hook_active') and fb and '최종 답변이 영어' in fb):
         t = '\n'.join(x for x in str(pl.get('last_assistant_message') or '').splitlines() if not x.lstrip().startswith('>'))
         g, s, h, a = lang(t)
-        if a >= 40 and h == 0: final = 'en'  # one Korean sentence marks English the user asked for
+        if a >= 40 and not (koline(s) or h >= a * 0.2): final = 'en'  # one Korean sentence marks English the user asked for
 except AttributeError: pass
 def sched(txt):  # the text of a scheduled task (CronCreate, or a task carried into the session), as in explainer's reader-screen.sh
     k = json.dumps(txt, ensure_ascii=False)[1:-1].encode()
