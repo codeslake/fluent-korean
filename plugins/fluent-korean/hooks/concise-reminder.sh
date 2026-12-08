@@ -46,7 +46,7 @@ done
 # fluent-korean styles only: under any other style it is never added.
 lang=$(printf '%s' "${CLAUDE_PLUGIN_OPTION_REPLY_LANG:-${FLUENT_KOREAN_REPLY_LANG:-}}" | tr -d '"\\')
 case $style in *'"fluent-korean:'*) ;; *) lang= ;; esac
-lang_line=; drift=; last=
+lang_line=; drift=; last=; given=
 # Conditional on the user's own language, so a question typed in another language still
 # gets an answer in that language. The prefix up to "언어" stays fixed: measurement keys on it.
 [ -n "$lang" ] && lang_line="사용자에게 쓰는 글(CLI 답변)의 언어: 사용자가 직접 입력한 마지막 메시지를 ${lang}로 썼다면 ${lang}로 씁니다. 알림이나 다른 세션의 메시지로 시작된 턴에도 이 기준을 따릅니다. 코드, 주석, 커밋 메시지, 다른 사람에게 보내는 글에는 적용하지 않습니다."
@@ -137,6 +137,8 @@ def said():  # the last UserPromptSubmit language line the model got since its c
         with open(p, 'rb') as f: b = f.read()
     except OSError: return ''
     lo, end, mark = max(0, b.rfind(b'"subtype":"compact_boundary"')), len(b), '(CLI 답변)의 언어'
+    global given  # the concise reminder already reached this context, so a line alone can stand for both
+    given = '1' if b.find('간결하게 답합니다.'.encode(), lo) >= 0 else ''
     while True:
         i = b.rfind(mark.encode(), lo, end)
         if i < 0: return ''
@@ -150,18 +152,18 @@ def said():  # the last UserPromptSubmit language line the model got since its c
 # A prompt the owner did not type (a task notification, a peer or plugin message, a scheduled
 # prompt; told apart as in explainer's reader-screen.sh) gets the line only when it differs from the last one
 # the model got: a lead woken thousands of times a day otherwise reads the same line each time.
-last = ''
+last = given = ''
 try:
     txt = str(pl.get('prompt') or '').lstrip()
     if pl.get('hook_event_name') == 'UserPromptSubmit' and txt:
         last = said()
         if last and not (txt.startswith(('<', '[SYSTEM NOTIFICATION')) or re.match(r'(Another Claude session|The \S+ plugin) sent a message', txt) or sched(txt)): last = ''
 except AttributeError: pass
-print('%s|%s|%s|%s' % (rec or 'none', drift or '', final, last))
+print('%s|%s|%s|%s|%s' % (rec or 'none', drift or '', final, given, last))
 PY
 )
   rm -f "$pf"
-  rec=${got%%|*}; rest=${got#*|}; drift=${rest%%|*}; rest=${rest#*|}; final=${rest%%|*}; last=${rest#*|}
+  rec=${got%%|*}; rest=${got#*|}; drift=${rest%%|*}; rest=${rest#*|}; final=${rest%%|*}; rest=${rest#*|}; given=${rest%%|*}; last=${rest#*|}
   case $rec in
     none|'') lang_line="사용자에게 쓰는 글(CLI 답변)의 언어: 한국어. 이 세션에서 사용자가 직접 입력한 메시지가 아직 없으므로, 이번 응답과 중간 보고는 한국어로 씁니다. 직전 입력이 알림, 다른 세션의 메시지, hook 피드백, 스킬 본문처럼 영어로 되어 있어도 같습니다. 코드, 주석, 커밋 메시지, 다른 사람에게 보내는 글에는 적용하지 않습니다." ;;
     ko) lang_line="사용자에게 쓰는 글(CLI 답변)의 언어: 한국어. 사용자가 직접 입력한 마지막 메시지가 한국어였으므로, 이번 응답과 중간 보고는 한국어로 씁니다. 직전 입력이 알림, 다른 세션의 메시지, hook 피드백, 스킬 본문처럼 영어로 되어 있어도 같습니다. 코드, 주석, 커밋 메시지, 다른 사람에게 보내는 글에는 적용하지 않습니다." ;;
@@ -176,8 +178,14 @@ if [ "$event" = Stop ]; then
 fi
 
 emit() { printf '{"hookSpecificOutput":{"hookEventName":"%s","additionalContext":"%s"}}\n' "$event" "$1"; }
-# The whole text the model already got, on a prompt the owner did not type: nothing to add.
-same() { [ "$event" = UserPromptSubmit ] && [ -z "$drift" ] && [ -n "$last" ] && [ "$last" = "$1" ]; }
+# On a prompt the owner did not type, nothing to add when the model's last line already ends with
+# this language line and the concise reminder, if any, reached its context: a task-notification turn
+# gets the line alone, so comparing whole texts re-sent the line on every alternation.
+same() {
+  [ "$event" = UserPromptSubmit ] && [ -z "$drift" ] && [ -n "$last" ] && [ -n "$lang_line" ] || return 1
+  case $last in *"$lang_line") ;; *) return 1 ;; esac
+  [ "$1" = "$lang_line" ] || [ -z "$concise" ] || [ -n "$given" ]
+}
 
 # Built-in reminders also skip a turn woken by a background-task notification, which still
 # fires UserPromptSubmit with the notification as its prompt. The language line does not:

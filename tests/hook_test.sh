@@ -18,6 +18,7 @@ L = lambda t: {"type": "attachment", "isSidechain": False, "attachment": {"type"
 CRON = {"type": "session_cron_carry", "tasks": [], "otherArmed": [{"id": "c1", "cron": "34 * * * *", "prompt": "매시 상태 보고"}]}
 w('seen', [S, CRON, U, KO, L(BOTH)])
 w('seen_line', [S, U, KO, L(KOLINE)])
+w('seen_both_line', [S, U, KO, L(BOTH), L(KOLINE)])
 w('seen_en', [S, U, EN, L(BOTH)])
 QK = {"type": "assistant", "message": {"content": [{"type": "text", "text": "맞습니다. 고친 메시지를 클립보드에 넣었습니다.\n\n> Hi Alex, sharing this in case your team uses the same tool: from next week, the beta needs a verified account.\n>\n> I tried it, and verification does go through with a personal account. How is your team planning to handle this?"}]}}
 w('seen_quote', [S, U, QK, L(BOTH)])
@@ -43,7 +44,9 @@ check "owner-typed prompt: reminder and line" "$T/seen.jsonl" UserPromptSubmit �
 check "peer message, same text already given: silent" "$T/seen.jsonl" UserPromptSubmit 한국어 "Another Claude session sent a message: status?" "" -
 check "scheduled prompt, same text already given: silent" "$T/seen.jsonl" UserPromptSubmit 한국어 "매시 상태 보고" "" -
 check "task notification, same line already given: silent" "$T/seen_line.jsonl" UserPromptSubmit 한국어 "$TN" "" -
-check "task notification after reminder and line: line" "$T/seen.jsonl" UserPromptSubmit 한국어 "$TN" "" "한국어였으므로"
+check "task notification after reminder and line: silent" "$T/seen.jsonl" UserPromptSubmit 한국어 "$TN" "" -
+check "peer message after reminder and line, then the line alone: silent" "$T/seen_both_line.jsonl" UserPromptSubmit 한국어 "Another Claude session sent a message: status?" "" -
+check "owner-typed prompt after reminder and line: reminder and line" "$T/seen_both_line.jsonl" UserPromptSubmit 한국어 "다음은?" "" "간결하게 답합니다."
 check "peer message after the line alone: reminder and line" "$T/seen_line.jsonl" UserPromptSubmit 한국어 "Another Claude session sent a message: status?" "" "간결하게 답합니다."
 check "peer message after a compaction: reminder and line" "$T/compacted.jsonl" UserPromptSubmit 한국어 "Another Claude session sent a message: status?" "" "한국어였으므로"
 check "peer message after an English reply: drift line" "$T/seen_en.jsonl" UserPromptSubmit 한국어 "Another Claude session sent a message: status?" "" "직전에 사용자에게 쓴 글이 영어였습니다"
