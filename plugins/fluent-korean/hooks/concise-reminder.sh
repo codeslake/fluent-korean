@@ -108,7 +108,9 @@ for start in (max(0, size - 1000000), 0):
             if s.startswith('Here is a note offered by a side agent'):
                 s = '\n'.join(x for x in s.splitlines()[1:] if not x.startswith('>'))
             if s.strip() and not s.lstrip().startswith(('<', '/')):
-                rec = lang(s)[0]
+                # an option letter or a word or two ("A", "resume") names no language: look further back
+                g, s, h, a = lang(s)
+                if h or len(re.findall('[A-Za-z]{2,}', s)) >= 3: rec = g
     if rec or start == 0: break
 try:
     pl = json.load(open(sys.argv[2]))
@@ -165,7 +167,7 @@ PY
   rm -f "$pf"
   rec=${got%%|*}; rest=${got#*|}; drift=${rest%%|*}; rest=${rest#*|}; final=${rest%%|*}; rest=${rest#*|}; given=${rest%%|*}; last=${rest#*|}
   case $rec in
-    none|'') lang_line="사용자에게 쓰는 글(CLI 답변)의 언어: 한국어. 이 세션에서 사용자가 직접 입력한 메시지가 아직 없으므로, 이번 응답과 중간 보고는 한국어로 씁니다. 직전 입력이 알림, 다른 세션의 메시지, hook 피드백, 스킬 본문처럼 영어로 되어 있어도 같습니다. 코드, 주석, 커밋 메시지, 다른 사람에게 보내는 글에는 적용하지 않습니다." ;;
+    none|'') lang_line="사용자에게 쓰는 글(CLI 답변)의 언어: 한국어. 이 세션에서 사용자가 직접 입력한 문장이 아직 없으므로, 이번 응답과 중간 보고는 한국어로 씁니다. 직전 입력이 알림, 다른 세션의 메시지, hook 피드백, 스킬 본문처럼 영어로 되어 있어도 같습니다. 코드, 주석, 커밋 메시지, 다른 사람에게 보내는 글에는 적용하지 않습니다." ;;
     ko) lang_line="사용자에게 쓰는 글(CLI 답변)의 언어: 한국어. 사용자가 직접 입력한 마지막 메시지가 한국어였으므로, 이번 응답과 중간 보고는 한국어로 씁니다. 직전 입력이 알림, 다른 세션의 메시지, hook 피드백, 스킬 본문처럼 영어로 되어 있어도 같습니다. 코드, 주석, 커밋 메시지, 다른 사람에게 보내는 글에는 적용하지 않습니다." ;;
   esac
   base=$lang_line
