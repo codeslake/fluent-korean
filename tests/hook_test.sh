@@ -20,6 +20,9 @@ w('seen', [S, CRON, U, KO, L(BOTH)])
 w('seen_line', [S, U, KO, L(KOLINE)])
 w('seen_both_line', [S, U, KO, L(BOTH), L(KOLINE)])
 w('seen_en', [S, U, EN, L(BOTH)])
+P = lambda t: {"type": "user", "origin": {"kind": "human"}, "message": {"content": t}}
+w('letter', [S, U, KO, P("A")])
+w('en_user', [S, U, KO, P("please fix the figure and tell me when it is done")])
 QK = {"type": "assistant", "message": {"content": [{"type": "text", "text": "맞습니다. 고친 메시지를 클립보드에 넣었습니다.\n\n> Hi Alex, sharing this in case your team uses the same tool: from next week, the beta needs a verified account.\n>\n> I tried it, and verification does go through with a personal account. How is your team planning to handle this?"}]}}
 w('seen_quote', [S, U, QK, L(BOTH)])
 DL = L("간결하게 답합니다. 사용자에게 쓰는 글(CLI 답변)의 언어: 한국어. 직전에 사용자에게 쓴 글이 영어였습니다(「I fixed the black-text problem…」). 사용자가 직접 입력한 마지막 메시지가 한국어였으므로, 이번 응답과 중간 보고는 한국어로 씁니다.")
@@ -86,4 +89,6 @@ check "English between --- lines and English outside: block" "$T/seen.jsonl" Sto
 ---
 Hi Alex, the numbers are attached.
 ---" '"decision":"block"'
+check "English final reply after an option letter: block" "$T/letter.jsonl" Stop 한국어 "" "$EN" '"decision":"block"'
+check "English final reply after an English sentence: no block" "$T/en_user.jsonl" Stop 한국어 "" "$EN" -
 exit $fail
