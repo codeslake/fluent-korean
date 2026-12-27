@@ -14,6 +14,14 @@ input=$(cat)
 # tool_calls carries nested tool inputs that may hold their own "agent_id".
 case ${input%%'"tool_calls"'*} in *'"agent_id"'*) exit 0 ;; esac
 
+# The hook's files live in the plugin's data folder ($TMPDIR on a Claude Code that sets none). A
+# session leaves its counter behind and a killed run its payload copy, so a new prompt clears the
+# week-old ones.
+dir=${CLAUDE_PLUGIN_DATA:-${TMPDIR:-/tmp}}
+if [ "$event" = UserPromptSubmit ] && [ -n "${CLAUDE_PLUGIN_DATA:-}" ]; then
+  mkdir -p "$dir"; find "$dir" -type f -name 'fluent-korean-*' -mtime +7 -exec rm -f {} + 2>/dev/null
+fi
+
 # Plugin option ptb_every: remind on every Nth tool batch of a prompt (1, the default, is
 # every batch, as the built-in Concise style does; 0 is never). Nothing can change between
 # batches of one turn, so a larger N cuts repeated context.
@@ -23,7 +31,7 @@ if [ "$event" = PostToolBatch ] && [ "$every" -eq 0 ]; then
 elif [ "$event" = PostToolBatch ] && [ "$every" -ne 1 ]; then
   k=${input#*'"session_id"'}; k=${k#*'"'}; k=$(printf '%s' "${k%%'"'*}" | tr -cd 'A-Za-z0-9-')
   q=${input#*'"prompt_id"'}; q=${q#*'"'}; q=$(printf '%s' "${q%%'"'*}" | tr -cd 'A-Za-z0-9-')
-  cf="${TMPDIR:-/tmp}/fluent-korean-ptb-$k"
+  cf="$dir/fluent-korean-ptb-$k"
   read -r cq cn 2>/dev/null < "$cf"
   [ "$cq" = "$q" ] && n=$((cn + 1)) || n=1
   echo "$q $n" > "$cf"
@@ -67,7 +75,7 @@ lang_line=; drift=; last=; given=
 sdk=; case ${CLAUDE_CODE_ENTRYPOINT:-} in sdk-*) sdk=1 ;; esac
 if [ "$lang" = 한국어 ] && [ -z "$sdk" ]; then
   # The payload goes to a file: a tool batch can carry megabytes of output.
-  pf=$(mktemp "${TMPDIR:-/tmp}/fluent-korean-payload.XXXXXX") && printf '%s' "$input" > "$pf"
+  pf=$(mktemp "$dir/fluent-korean-payload.XXXXXX") && printf '%s' "$input" > "$pf"
   got=$(python3 -I - "$tp" "$pf" 2>/dev/null <<'PY'
 import json, os, re, sys
 def lang(t):
