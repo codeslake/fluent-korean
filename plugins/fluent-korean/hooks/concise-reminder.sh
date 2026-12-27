@@ -17,9 +17,9 @@ case ${input%%'"tool_calls"'*} in *'"agent_id"'*) exit 0 ;; esac
 # The hook's files live in the plugin's data folder ($TMPDIR on a Claude Code that sets none). A
 # session leaves its counter behind and a killed run its payload copy, so a new prompt clears the
 # week-old ones.
-dir=${CLAUDE_PLUGIN_DATA:-${TMPDIR:-/tmp}}
+dir=${CLAUDE_PLUGIN_DATA:-${TMPDIR:-/tmp}}; [ -d "$dir" ] || mkdir -p "$dir"
 if [ "$event" = UserPromptSubmit ] && [ -n "${CLAUDE_PLUGIN_DATA:-}" ]; then
-  mkdir -p "$dir"; find "$dir" -type f -name 'fluent-korean-*' -mtime +7 -exec rm -f {} + 2>/dev/null
+  find "$dir" -type f -name 'fluent-korean-*' -mtime +7 -exec rm -f {} + 2>/dev/null
 fi
 
 # Plugin option ptb_every: remind on every Nth tool batch of a prompt (1, the default, is
