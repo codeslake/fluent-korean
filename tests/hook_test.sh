@@ -91,4 +91,11 @@ Hi Alex, the numbers are attached.
 ---" '"decision":"block"'
 check "English final reply after an option letter: block" "$T/letter.jsonl" Stop 한국어 "" "$EN" '"decision":"block"'
 check "English final reply after an English sentence: no block" "$T/en_user.jsonl" Stop 한국어 "" "$EN" -
+# The counter and the payload copy live in the plugin's data folder, and a new prompt clears week-old ones
+D="$T/data"; mkdir -p "$D" "$T/tmp"; touch -t 202001010000 "$D/fluent-korean-ptb-old" "$D/other"; touch "$D/fluent-korean-ptb-new"
+for ev in PostToolBatch UserPromptSubmit; do
+  printf '{"session_id":"s9","prompt_id":"q1","transcript_path":"%s","hook_event_name":"%s","prompt":"x"}' "$T/seen.jsonl" $ev | HOME="$T/home" CLAUDE_PROJECT_DIR="$T/proj" TMPDIR="$T/tmp" CLAUDE_PLUGIN_DATA="$D" CLAUDE_PLUGIN_OPTION_PTB_EVERY=5 CLAUDE_PLUGIN_OPTION_REPLY_LANG=한국어 CLAUDE_CODE_ENTRYPOINT=cli sh "$H" $ev >/dev/null
+done
+got=$(ls "$D" "$T/tmp" | tr '\n' ' ')
+if [ "$got" = "$D: fluent-korean-ptb-new fluent-korean-ptb-s9 other  $T/tmp: " ]; then echo "ok   state in the plugin data folder, week-old files cleared"; else echo "FAIL state files: $got"; fail=1; fi
 exit $fail
